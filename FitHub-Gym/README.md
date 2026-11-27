@@ -2,6 +2,8 @@
 
 FitHub adalah aplikasi manajemen gym dengan dashboard anggota dan admin, pendaftaran akun, verifikasi email, pilihan paket, dan pencatatan kehadiran.
 
+**[Buka FitHub Gym online](https://fithub.168-110-207-5.sslip.io/login)**
+
 ## Menjalankan lokal
 
 Gunakan Node.js 22.17 atau lebih baru. Dari folder yang berisi package.json:
@@ -11,7 +13,7 @@ npm ci
 npm start
 ```
 
-Buka http://127.0.0.1:5051/login. Untuk mencoba tanpa akun pengirim, daftar sebagai anggota lalu buka **Kotak email uji**. Klik tautan, konfirmasi email, dan masuk.
+Setelah server lokal berjalan, buka [FitHub di laptop ini](http://127.0.0.1:5051/login). Untuk mencoba tanpa akun pengirim, daftar sebagai anggota lalu buka **Kotak email uji**. Klik tautan, konfirmasi email, dan masuk.
 
 ## Integrasi email dan admin
 
@@ -29,16 +31,11 @@ Atur FITHUB_GMAIL_USER dan FITHUB_GMAIL_PASSWORD untuk SMTP Gmail. Nilai sandi a
 
 Sesuaikan templat di deploy/ dengan nama host, sertifikat HTTPS, lokasi Node.js dan source, serta akun Linux yang akan menjalankan FitHub. Atur FITHUB_PUBLIC_ORIGIN ke alamat HTTPS tanpa path. Nginx harus meneruskan header Host sesuai alamat publik ke gateway di 127.0.0.1:5051. Mode publik memerlukan pengirim email. Simpan kredensial di luar folder repositori.
 
-## Push ke GitHub
-
-Buat repo kosong di GitHub. Ekstrak ZIP, lalu buka terminal di folder FitHub-Gym yang memuat package.json.
+## Clone dari GitHub
 
 ```sh
-git init -b main
-git add .
-git commit -m "Tambah FitHub Gym"
-git remote add origin https://github.com/USERNAME/NAMA-REPO.git
-git push -u origin main
+git clone https://github.com/nabilarahmawatim-dot/Gym-Hub.git
+cd Gym-Hub/FitHub-Gym
+npm ci
+npm start
 ```
-
-Ganti USERNAME dan NAMA-REPO dengan milikmu.
