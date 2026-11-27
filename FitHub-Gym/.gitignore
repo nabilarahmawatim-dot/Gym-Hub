@@ -1,0 +1,16 @@
+node_modules/
+runtime/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.ppk
+*.p12
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.db
+*.log
+backend/data/*
+!backend/data/.gitkeep
