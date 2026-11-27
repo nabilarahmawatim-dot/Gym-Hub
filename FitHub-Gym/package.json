@@ -1,0 +1,29 @@
+{
+  "name": "sistem-manajemen-gym",
+  "version": "1.0.0",
+  "description": "Sistem Manajemen Gym dengan arsitektur microservices terdistribusi",
+  "main": "backend/start-all.js",
+  "scripts": {
+    "gateway": "node backend/services/gateway.js",
+    "member": "node backend/services/member-service.js",
+    "membership": "node backend/services/membership-service.js",
+    "attendance": "node backend/services/attendance-service.js",
+    "start": "node backend/start-all.js"
+  },
+  "keywords": [
+    "distributed-system",
+    "microservices",
+    "gym"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.7.2",
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "nodemailer": "^10.6.1"
+  },
+  "overrides": {
+    "qs": "^6.16.1"
+  }
+}

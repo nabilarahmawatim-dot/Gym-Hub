@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FitHub — Dashboard Server (Admin)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- ====== DASHBOARD ADMIN (tampil setelah login) ====== -->
+  <div class="wrap" id="dashboard" style="display:none">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">🖥️</div>
+        <div>
+          <h1>Dashboard Server</h1>
+          <p>Panel Admin · Mengelola seluruh microservice terdistribusi</p>
+        </div>
+      </div>
+      <div class="userbox">
+        <span class="pill-role pill-server">SERVER</span>
+        <div class="who"><b id="uname">Administrator</b><small id="clock">—</small></div>
+        <button class="btn-logout" onclick="logout()">Keluar</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="ico">👥</div><div class="num" id="statMembers">0</div><div class="lbl">Total Anggota</div></div>
+      <div class="stat"><div class="ico">💳</div><div class="num" id="statMemberships">0</div><div class="lbl">Membership Aktif</div></div>
+      <div class="stat"><div class="ico">📈</div><div class="num" id="statVisits">0</div><div class="lbl">Total Kehadiran</div></div>
+      <div class="stat"><div class="ico">🟢</div><div class="num" id="statOnline">0</div><div class="lbl">Anggota Pernah Hadir</div></div>
+    </div>
+
+    <div class="health-wrap">
+      <div class="health-title">🩺 Status Layanan Terdistribusi (Health Monitoring)</div>
+      <div class="health" id="health">Memuat status service...</div>
+    </div>
+
+    <div class="grid">
+      <div class="card c-member">
+        <div class="card-head">
+          <div class="card-ico">👤</div>
+          <div><h2>Anggota</h2><span>Member Service · :5001</span></div>
+        </div>
+        <label>Nama Lengkap</label>
+        <input id="nama" placeholder="cth. Budi Santoso" />
+        <label>Email</label>
+        <input id="email" placeholder="budi@email.com" />
+        <label>Telepon</label>
+        <input id="telepon" placeholder="0812xxxx" />
+        <button class="btn" onclick="tambahMember()">+ Tambah Anggota</button>
+        <div class="list" id="listMember"></div>
+      </div>
+
+      <div class="card c-membership">
+        <div class="card-head">
+          <div class="card-ico">💳</div>
+          <div><h2>Membership</h2><span>Membership Service · :5002</span></div>
+        </div>
+        <label>Pilih Anggota</label>
+        <select id="msMember"></select>
+        <label>Paket Membership</label>
+        <select id="msPaket"></select>
+        <button class="btn" onclick="daftarMembership()">✔ Aktifkan Membership</button>
+        <div class="list" id="listMembership"></div>
+      </div>
+
+      <div class="card c-attendance">
+        <div class="card-head">
+          <div class="card-ico">📋</div>
+          <div><h2>Absensi Kehadiran</h2><span>Attendance Service · :5003</span></div>
+        </div>
+        <label>Pilih Anggota</label>
+        <select id="attMember"></select>
+        <button class="btn" onclick="absen()">✅ Catat Absen / Kehadiran</button>
+        <div class="list" id="listAttendance"></div>
+      </div>
+    </div>
+
+    <footer>Node.js · Express · API Gateway · Service Discovery · Fault Tolerance</footer>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <!-- Modal konfirmasi kustom -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-box">
+      <div class="modal-ico">⚠️</div>
+      <p class="modal-text" id="modalText">Yakin?</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="modalCancel">Batal</button>
+        <button class="btn btn-danger" id="modalOk">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const api = (p) => fetch("/api" + p).then((r) => r.json());
+    const post = (p, body) => fetch("/api" + p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
+    const put = (p, body) => fetch("/api" + p, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
+    const del = (p) => fetch("/api" + p, { method: "DELETE" }).then((r) => r.json());
+
+    let auth;
+    const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+    async function logout() {
+      const response = await fetch("/api/logout", { method: "POST" });
+      if (response.ok) location.replace("/login");
+    }
+    function toast(msg, type = "") {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.className = "toast show " + type;
+      setTimeout(() => (t.className = "toast " + type), 2600);
+    }
+    function tickClock() { const c = document.getElementById("clock"); if (c) c.textContent = new Date().toLocaleTimeString("id-ID"); }
+
+    // Modal konfirmasi kustom (pengganti confirm() yang bisa terblokir di Simple Browser)
+    function konfirmasi(text) {
+      return new Promise((resolve) => {
+        const overlay = document.getElementById("modalOverlay");
+        document.getElementById("modalText").textContent = text;
+        overlay.classList.add("show");
+        const okBtn = document.getElementById("modalOk");
+        const cancelBtn = document.getElementById("modalCancel");
+        const close = (val) => {
+          overlay.classList.remove("show");
+          okBtn.onclick = null; cancelBtn.onclick = null;
+          resolve(val);
+        };
+        okBtn.onclick = () => close(true);
+        cancelBtn.onclick = () => close(false);
+        overlay.onclick = (e) => { if (e.target === overlay) close(false); };
+      });
+    }
+
+    async function loadHealth() {
+      try {
+        const h = await api("/health");
+        document.getElementById("health").innerHTML =
+          `<span class="badge up"><span class="dot"></span>API Gateway: UP</span>` +
+          h.services.map((s) => `<span class="badge ${s.status === "UP" ? "up" : "down"}"><span class="dot"></span>${s.name}: ${s.status}</span>`).join("");
+      } catch { document.getElementById("health").innerHTML = `<span class="badge down"><span class="dot"></span>Gateway tidak dapat dihubungi</span>`; }
+    }
+
+    async function loadMembers() {
+      const members = await api("/members");
+      const rekap = await api("/attendance/count");
+      document.getElementById("statMembers").textContent = members.length;
+      document.getElementById("listMember").innerHTML = members.length
+        ? members.map((m) => `<div class="item"><div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px">
+             <div><b>${escapeHtml(m.nama)}</b> <small>(${escapeHtml(m.id)})</small><br><small>✉ ${escapeHtml(m.email)} · ☎ ${escapeHtml(m.telepon)}</small><br><span class="tag" style="background:rgba(129,140,248,0.15); color:#a5b4fc">🏋️ ${rekap[m.id] || 0}x hadir</span></div>
+             <button class="btn-del" data-id="${escapeHtml(m.id)}" data-nama="${escapeHtml(encodeURIComponent(m.nama))}">🗑</button>
+           </div></div>`).join("")
+        : `<div class="empty">Belum ada anggota</div>`;
+      // Pasang event listener untuk tiap tombol hapus (lebih aman dari inline onclick)
+      document.querySelectorAll("#listMember .btn-del").forEach((btn) => {
+        btn.addEventListener("click", () =>
+          hapusMember(btn.dataset.id, decodeURIComponent(btn.dataset.nama))
+        );
+      });
+      const opts = members.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.nama)}</option>`).join("");
+      document.getElementById("msMember").innerHTML = opts || `<option value="">— kosong —</option>`;
+      document.getElementById("attMember").innerHTML = opts || `<option value="">— kosong —</option>`;
+    }
+
+    async function hapusMember(id, nama) {
+      const ok = await konfirmasi(`Hapus anggota "${nama}"?`);
+      if (!ok) return;
+      const r = await del("/members/" + id);
+      if (r.error) return toast(r.error, "err");
+      toast("Anggota dihapus 🗑", "ok");
+      loadMembers();
+      loadMemberships();
+      loadAttendance();
+    }
+
+    async function loadPackages() {
+      const p = await api("/packages");
+      document.getElementById("msPaket").innerHTML = Object.entries(p).map(([k, v]) => `<option value="${k}">${v.nama} — Rp${v.harga.toLocaleString("id-ID")} (${v.durasiHari} hari)</option>`).join("");
+    }
+
+    async function loadMemberships() {
+      const [list, members] = await Promise.all([api("/memberships"), api("/members")]);
+      // hanya membership milik anggota yang masih ada (abaikan data yatim)
+      const idAda = new Set(members.map((m) => m.id));
+      const valid = list.filter((m) => idAda.has(m.memberId));
+      const aktif = valid.filter((m) => m.status === "AKTIF" && new Date(m.berakhir) > new Date());
+      document.getElementById("statMemberships").textContent = aktif.length;
+      document.getElementById("listMembership").innerHTML = valid.length
+        ? valid.slice().reverse().map((m) => `<div class="item"><b>${escapeHtml(m.namaAnggota)}</b> · ${escapeHtml(m.paket)}<br><span class="tag">${escapeHtml(m.status)}</span> <small>s/d ${new Date(m.berakhir).toLocaleDateString("id-ID")}</small></div>`).join("")
+        : `<div class="empty">Belum ada membership</div>`;
+    }
+
+    async function loadAttendance() {
+      const list = await api("/attendance");
+      document.getElementById("statVisits").textContent = list.length;
+      // jumlah anggota unik yang pernah hadir
+      const unik = new Set(list.map((a) => a.memberId)).size;
+      document.getElementById("statOnline").textContent = unik;
+      document.getElementById("listAttendance").innerHTML = list.length
+        ? list.slice().reverse().map((a) => `<div class="item"><div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px">
+             <div><b>${escapeHtml(a.namaAnggota)}</b><br><small>🕒 ${new Date(a.waktu).toLocaleString("id-ID")}</small></div>
+             <div style="display:flex; gap:4px">
+               <button class="btn-edit" data-id="${escapeHtml(a.id)}" data-waktu="${escapeHtml(a.waktu)}" data-nama="${escapeHtml(encodeURIComponent(a.namaAnggota))}">✏️</button>
+               <button class="btn-del" data-id="${escapeHtml(a.id)}" data-nama="${escapeHtml(encodeURIComponent(a.namaAnggota))}">🗑</button>
+             </div>
+           </div></div>`).join("")
+        : `<div class="empty">Belum ada kehadiran</div>`;
+      // Event listener edit
+      document.querySelectorAll("#listAttendance .btn-edit").forEach((btn) => {
+        btn.addEventListener("click", () =>
+          editKehadiran(btn.dataset.id, btn.dataset.waktu, decodeURIComponent(btn.dataset.nama))
+        );
+      });
+      // Event listener hapus
+      document.querySelectorAll("#listAttendance .btn-del").forEach((btn) => {
+        btn.addEventListener("click", () =>
+          hapusKehadiran(btn.dataset.id, decodeURIComponent(btn.dataset.nama))
+        );
+      });
+    }
+
+    // Ubah waktu satu catatan kehadiran
+    async function editKehadiran(id, waktuLama, nama) {
+      // Konversi ke format datetime-local (YYYY-MM-DDTHH:mm) waktu lokal
+      const d = new Date(waktuLama);
+      const pad = (n) => String(n).padStart(2, "0");
+      const local = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      const input = prompt(`Ubah waktu kehadiran "${nama}"\n(format: YYYY-MM-DDTHH:mm)`, local);
+      if (input === null) return;
+      const t = new Date(input);
+      if (isNaN(t.getTime())) return toast("Format waktu tidak valid", "err");
+      const r = await put("/attendance/record/" + id, { waktu: t.toISOString() });
+      if (r.error) return toast(r.error, "err");
+      toast("Kehadiran diperbarui ✏️", "ok");
+      loadAttendance();
+    }
+
+    // Hapus satu catatan kehadiran
+    async function hapusKehadiran(id, nama) {
+      const ok = await konfirmasi(`Hapus catatan kehadiran "${nama}"?`);
+      if (!ok) return;
+      const r = await del("/attendance/record/" + id);
+      if (r.error) return toast(r.error, "err");
+      toast("Catatan kehadiran dihapus 🗑", "ok");
+      loadAttendance();
+      loadMembers();
+    }
+
+    async function tambahMember() {
+      const nama = document.getElementById("nama").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const telepon = document.getElementById("telepon").value.trim();
+      if (!nama) return toast("Nama wajib diisi", "err");
+      await post("/members", { nama, email, telepon });
+      document.getElementById("nama").value = ""; document.getElementById("email").value = ""; document.getElementById("telepon").value = "";
+      toast("Anggota berhasil ditambahkan", "ok");
+      loadMembers();
+    }
+
+    async function daftarMembership() {
+      const memberId = document.getElementById("msMember").value;
+      const paket = document.getElementById("msPaket").value;
+      if (!memberId) return toast("Pilih anggota dulu", "err");
+      const r = await post("/memberships", { memberId, paket });
+      if (r.error) return toast(r.error, "err");
+      toast("Membership diaktifkan 🎉", "ok");
+      loadMemberships();
+    }
+
+    async function absen() {
+      const memberId = document.getElementById("attMember").value;
+      if (!memberId) return toast("Pilih anggota dulu", "err");
+      const r = await post("/attendance/absen", { memberId });
+      if (r.error) return toast(r.error, "err");
+      toast(`Absen tercatat ✅ Total ${r.total}x hadir`, "ok");
+      loadAttendance();
+      loadMembers();
+    }
+
+    function refreshAll() { loadHealth(); loadMembers(); loadPackages(); loadMemberships(); loadAttendance(); }
+
+    // Aktifkan dashboard setelah login berhasil
+    function mulaiDashboard() {
+      document.getElementById("dashboard").style.display = "block";
+      document.getElementById("uname").textContent = auth?.nama || "Administrator";
+      tickClock(); setInterval(tickClock, 1000);
+      refreshAll(); setInterval(loadHealth, 5000);
+    }
+
+    fetch("/api/me").then(response => {
+      if (!response.ok) return location.replace("/login");
+      return response.json().then(account => {
+        auth = account;
+        mulaiDashboard();
+      });
+    });
+  </script>
+</body>
+</html>

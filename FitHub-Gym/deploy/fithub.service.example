@@ -1,0 +1,16 @@
+[Unit]
+Description=FitHub Gym
+After=network.target
+
+[Service]
+Type=simple
+User=fithub
+WorkingDirectory=/opt/fithub
+Environment=PATH=/opt/node22/bin:/usr/bin:/bin
+EnvironmentFile=/etc/fithub.env
+ExecStart=/opt/node22/bin/node /opt/fithub/backend/start-all.js
+Restart=on-failure
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

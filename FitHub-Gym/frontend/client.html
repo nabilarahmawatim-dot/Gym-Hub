@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FitHub — Dashboard Client (Anggota)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- ====== DASHBOARD CLIENT (tampil setelah login) ====== -->
+  <div class="wrap" id="dashboard" style="display:none">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">👤</div>
+        <div>
+          <h1>Halo, <span id="hiName">Anggota</span>!</h1>
+          <p>Dashboard Anggota · Pantau membership & kehadiran Anda</p>
+        </div>
+      </div>
+      <div class="userbox">
+        <span class="pill-role pill-client">CLIENT</span>
+        <div class="who"><b id="uname">—</b><small id="clock">—</small></div>
+        <button class="btn-logout" onclick="logout()">Keluar</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="ico">💳</div><div class="num" id="statActive">-</div><div class="lbl">Status Membership</div></div>
+      <div class="stat"><div class="ico">📆</div><div class="num" id="statDays">-</div><div class="lbl">Sisa Hari Aktif</div></div>
+      <div class="stat"><div class="ico">📈</div><div class="num" id="statVisits">0</div><div class="lbl">Total Kehadiran Saya</div></div>
+      <div class="stat"><div class="ico">�</div><div class="num" id="statNow">-</div><div class="lbl">Kehadiran Terakhir</div></div>
+    </div>
+
+    <div class="grid">
+      <div class="card c-member">
+        <div class="card-head">
+          <div class="card-ico">🪪</div>
+          <div><h2>Profil Saya</h2><span>Member Service</span></div>
+        </div>
+        <div id="profil"></div>
+      </div>
+
+      <div class="card c-membership">
+        <div class="card-head">
+          <div class="card-ico">💳</div>
+          <div><h2>Membership Saya</h2><span>Membership Service</span></div>
+        </div>
+        <div class="list" id="listMembership"></div>
+      </div>
+
+      <div class="card c-attendance">
+        <div class="card-head">
+          <div class="card-ico">📋</div>
+          <div><h2>Kehadiran Saya</h2><span>Attendance Service</span></div>
+        </div>
+        <button class="btn" onclick="absen()">✅ Absen Kehadiran Sekarang</button>
+        <div class="list" id="listAttendance"></div>
+      </div>
+    </div>
+
+    <footer>Node.js · Express · API Gateway · Service Discovery · Fault Tolerance</footer>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const api = (p) => fetch("/api" + p).then((r) => r.json());
+    const post = (p, body) => fetch("/api" + p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
+
+    let auth;
+    let MID;
+    const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+    async function logout() {
+      const response = await fetch("/api/logout", { method: "POST" });
+      if (response.ok) location.replace("/login");
+    }
+    function toast(msg, type = "") {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.className = "toast show " + type;
+      setTimeout(() => (t.className = "toast " + type), 2600);
+    }
+    function tickClock() { const c = document.getElementById("clock"); if (c) c.textContent = new Date().toLocaleTimeString("id-ID"); }
+
+    async function loadProfil() {
+      const m = await api("/members/" + MID);
+      document.getElementById("profil").innerHTML =
+        `<div class="info-row"><span>ID Anggota</span><b class="big-id">${escapeHtml(m.id)}</b></div>
+         <div class="info-row"><span>Nama</span><b>${escapeHtml(m.nama)}</b></div>
+         <div class="info-row"><span>Email</span><b>${escapeHtml(m.email)}</b></div>
+         <div class="info-row"><span>Telepon</span><b>${escapeHtml(m.telepon)}</b></div>
+         <div class="info-row"><span>Terdaftar</span><b>${new Date(m.terdaftar).toLocaleDateString("id-ID")}</b></div>`;
+    }
+
+    async function loadMembership() {
+      const list = await api("/memberships/" + MID);
+      const aktif = list.find((m) => m.status === "AKTIF" && new Date(m.berakhir) > new Date());
+      if (aktif) {
+        const sisa = Math.ceil((new Date(aktif.berakhir) - new Date()) / (1000 * 60 * 60 * 24));
+        document.getElementById("statActive").textContent = "AKTIF";
+        document.getElementById("statActive").style.color = "#4ade80";
+        document.getElementById("statDays").textContent = sisa;
+      } else {
+        document.getElementById("statActive").textContent = "TIDAK";
+        document.getElementById("statActive").style.color = "#f87171";
+        document.getElementById("statDays").textContent = "0";
+      }
+      document.getElementById("listMembership").innerHTML = list.length
+        ? list.slice().reverse().map((m) => `<div class="item"><b>${escapeHtml(m.paket)}</b> · Rp${m.harga.toLocaleString("id-ID")}<br><span class="tag">${escapeHtml(m.status)}</span> <small>s/d ${new Date(m.berakhir).toLocaleDateString("id-ID")}</small></div>`).join("")
+        : `<div class="empty">Belum punya membership. Hubungi admin.</div>`;
+    }
+
+    async function loadAttendance() {
+      const list = await api("/attendance/pribadi");
+      document.getElementById("statVisits").textContent = list.length;
+      const terakhir = list.length ? list[list.length - 1] : null;
+      document.getElementById("statNow").textContent = terakhir
+        ? new Date(terakhir.waktu).toLocaleDateString("id-ID")
+        : "-";
+      document.getElementById("listAttendance").innerHTML = list.length
+        ? list.slice().reverse().map((a) => `<div class="item"><small>🕒 ${new Date(a.waktu).toLocaleString("id-ID")}</small></div>`).join("")
+        : `<div class="empty">Belum ada riwayat kehadiran</div>`;
+    }
+
+    async function absen() {
+      const r = await post("/attendance/absen", { memberId: MID });
+      if (r.error) return toast(r.error, "err");
+      toast(`Absen tercatat ✅ Total ${r.total}x hadir`, "ok");
+      loadAttendance();
+    }
+
+    function refreshAll() { loadProfil(); loadMembership(); loadAttendance(); }
+
+    // Aktifkan dashboard setelah login berhasil
+    function mulaiDashboard() {
+      MID = auth.id;
+      document.getElementById("dashboard").style.display = "block";
+      document.getElementById("uname").textContent = auth.nama;
+      document.getElementById("hiName").textContent = auth.nama;
+      tickClock(); setInterval(tickClock, 1000);
+      refreshAll(); setInterval(refreshAll, 8000);
+    }
+
+    fetch("/api/me").then(response => {
+      if (!response.ok) return location.replace("/login");
+      return response.json().then(account => {
+        auth = account;
+        mulaiDashboard();
+      });
+    });
+  </script>
+</body>
+</html>

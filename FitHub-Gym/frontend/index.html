@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FitHub Gym • Akun</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/auth.js" defer></script>
+</head>
+<body class="login-body">
+  <main class="login-card">
+    <div class="login-logo" aria-hidden="true">🏋️</div>
+    <h1>FitHub Gym</h1>
+    <p class="login-sub">Portal anggota dan admin</p>
+    <div class="role-switch" id="actions">
+      <button class="role-btn active" id="show-login">Masuk</button>
+      <button class="role-btn" id="show-register">Daftar</button>
+    </div>
+    <form class="login-form" id="login">
+      <label for="login-email">Email</label>
+      <input id="login-email" name="email" type="email" maxlength="254" autocomplete="email" required>
+      <label for="login-password">Kata sandi</label>
+      <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+      <button class="btn">Masuk</button>
+    </form>
+    <form class="login-form" id="register" hidden>
+      <label for="account-type">Jenis akun</label>
+      <select id="account-type">
+        <option value="client">Anggota</option>
+        <option value="server">Admin yang sudah dikonfigurasi</option>
+      </select>
+      <fieldset id="member-fields" style="border:0;padding:0;margin:0">
+        <label for="name">Nama lengkap</label>
+        <input id="name" name="nama" maxlength="100" autocomplete="name" required>
+        <label for="phone">Telepon</label>
+        <input id="phone" name="telepon" type="tel" maxlength="40" autocomplete="tel">
+        <label for="package">Paket keanggotaan</label>
+        <select id="package" name="paket" required></select>
+      </fieldset>
+      <label for="reg-email">Email</label>
+      <input id="reg-email" name="email" type="email" maxlength="254" autocomplete="email" required>
+      <label for="reg-password">Kata sandi (minimal 12 karakter)</label>
+      <input id="reg-password" name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+      <button class="btn">Kirim tautan verifikasi</button>
+    </form>
+    <form class="login-form" id="verify" hidden>
+      <button class="btn">Verifikasi email</button>
+    </form>
+    <section id="outbox" hidden>
+      <h2>Kotak email uji</h2>
+      <ul id="outbox-list"></ul>
+      <a href="/login">Kembali ke halaman masuk</a>
+    </section>
+    <p class="login-msg" id="message" role="status"></p>
+    <a href="/kotak-uji" id="outbox-link" hidden>Kotak email uji</a>
+    <a href="/login" id="back" hidden>Kembali ke halaman masuk</a>
+  </main>
+</body>
+</html>
